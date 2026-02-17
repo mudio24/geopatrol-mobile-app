@@ -1,0 +1,72 @@
+<!-- ============================================================
+  HALAMAN LOGIN - Kurir Siaga 🔐
+  Autentikasi sederhana sebelum masuk ke halaman pelaporan
+============================================================ -->
+
+<ion-header [translucent]="true">
+    <ion-toolbar color="primary">
+        <ion-title>
+            🔐 Login Kurir Siaga
+        </ion-title>
+    </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="konten-login">
+
+    <!-- Logo / Header Visual -->
+    <div class="header-login-visual">
+        <div class="ikon-lingkaran">
+            <ion-icon name="person-circle" class="ikon-user-besar"></ion-icon>
+        </div>
+        <h2 class="judul-login">Kurir Siaga</h2>
+        <p class="subjudul-login">Masuk untuk mulai melapor pengiriman</p>
+    </div>
+
+    <!-- Form Login -->
+    <ion-card class="kartu-login">
+        <ion-card-content>
+            <!-- Input Username -->
+            <ion-item class="item-login">
+                <ion-input label="Username Kurir" labelPlacement="floating" placeholder="Masukkan username kamu"
+                    [(ngModel)]="namaKurirMasuk" type="text" class="input-login">
+                </ion-input>
+            </ion-item>
+
+            <!-- Input Password -->
+            <ion-item class="item-login">
+                <ion-input label="Password" labelPlacement="floating" placeholder="Masukkan password"
+                    [(ngModel)]="sandiRahasiaMasuk" type="password" class="input-login">
+                </ion-input>
+            </ion-item>
+
+            <!-- Pesan Error -->
+            <div *ngIf="pesanKesalahanLogin" class="kotak-pesan-error">
+                <ion-text color="danger">
+                    <p>{{ pesanKesalahanLogin }}</p>
+                </ion-text>
+            </div>
+
+            <!-- Tombol Login -->
+            <ion-button expand="block" size="large" color="primary" (click)="prosesLoginKurir()"
+                [disabled]="sedangProsesLogin" class="tombol-login">
+                <ion-icon name="log-in" slot="start"></ion-icon>
+                <span *ngIf="!sedangProsesLogin">🚀 Masuk</span>
+                <span *ngIf="sedangProsesLogin">
+                    <ion-spinner name="crescent"></ion-spinner> Memproses...
+                </span>
+            </ion-button>
+
+            <!-- Info Akun Demo -->
+            <div class="info-akun-demo">
+                <ion-text color="medium">
+                    <p class="teks-info-demo">📋 <strong>Akun Demo:</strong></p>
+                    <p class="teks-info-demo">Username: <strong>kurir01</strong> | Password: <strong>pass123</strong>
+                    </p>
+                    <p class="teks-info-demo">Username: <strong>kurir02</strong> | Password: <strong>pass456</strong>
+                    </p>
+                </ion-text>
+            </div>
+        </ion-card-content>
+    </ion-card>
+
+</ion-content>

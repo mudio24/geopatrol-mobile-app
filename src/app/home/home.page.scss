@@ -1,0 +1,337 @@
+/**
+ * ============================================================
+ *  STYLING HALAMAN KURIR SIAGA 🎨
+ * ============================================================
+ *
+ *  File CSS ini KRUSIAL untuk APK Android!
+ *
+ *  Masalah utama yang di-solve:
+ *  1. Peta Leaflet tampil abu-abu/kosong di APK
+ *     → Solusi: height eksplisit pada container peta
+ *  2. Leaflet z-index konflik dengan Ionic
+ *     → Solusi: ::ng-deep override z-index Leaflet
+ *  3. Tile peta tidak muncul setelah scroll
+ *     → Solusi: invalidateSize() di TypeScript + min-height CSS
+ *
+ * ============================================================
+ */
+
+
+// ============================================================
+//  SECTION PETA LEAFLET
+//  ► Terkait SYARAT 4: Visualisasi Peta
+//
+//  INI BAGIAN PALING PENTING UNTUK APK!
+//
+//  Kenapa perlu height eksplisit?
+//  - Leaflet MEMBUTUHKAN container dengan height yang sudah diketahui.
+//  - Jika height: auto atau percentage tanpa parent height,
+//    Leaflet akan menganggap container berukuran 0px → peta tidak tampil.
+//  - Gunakan viewport unit (vh) atau pixel (px) yang pasti.
+//
+//  Kenapa di APK sering abu-abu?
+//  - WebView Capacitor merender sebelum container siap
+//  - Solusi: setTimeout() + invalidateSize() di TypeScript
+// ============================================================
+.wadah-peta {
+  position: relative;
+  width: 100%;
+  height: 45vh;      // 45% dari tinggi viewport (layar HP)
+  min-height: 280px; // Minimal 280px agar tetap terlihat di HP kecil
+  overflow: hidden;
+  border-bottom: 3px solid var(--ion-color-primary);
+
+  // Container sebenarnya tempat Leaflet merender peta
+  #peta-leaflet {
+    width: 100% !important;   // !important agar tidak di-override Ionic
+    height: 100% !important;  // Ikut tinggi parent (.wadah-peta)
+    z-index: 1;
+    // Background fallback: warna abu-abu terang saat tile belum load
+    background-color: #e8e8e8;
+  }
+}
+
+// Badge koordinat GPS yang mengambang di atas peta
+// Menampilkan nilai "Lat: xxx | Lng: xxx"
+.info-koordinat-overlay {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);  // Centered secara horizontal
+  z-index: 999;  // Harus di atas layer peta (z-index: 1)
+
+  .chip-gps {
+    --background: rgba(0, 0, 0, 0.75);  // Background hitam transparan
+    --color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    backdrop-filter: blur(8px);  // Efek blur kaca
+    padding: 4px 8px;
+
+    ion-icon {
+      color: #4caf50;  // Ikon lokasi hijau
+      margin-right: 4px;
+    }
+  }
+}
+
+
+// ============================================================
+//  TOMBOL REFRESH GPS
+//  ► Terkait SYARAT 2: Geo-Tagging
+//  Tombol ini memanggil cariLokasiSekarang() untuk ambil koordinat
+// ============================================================
+.tombol-gps-container {
+  padding: 8px 16px;
+
+  .tombol-refresh-gps {
+    --border-radius: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: none;                        // Jangan uppercase
+    --box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); // Bayangan halus
+
+    ion-spinner {
+      margin-right: 8px;
+    }
+  }
+}
+
+
+// ============================================================
+//  KARTU FORM INPUT
+//  ► Terkait SYARAT 5: Data yang Disimpan (IdKurir, No Resi, Status)
+// ============================================================
+.kartu-form-kurir {
+  margin: 8px 16px;
+  border-radius: 16px !important;
+  --background: var(--ion-background-color);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  .judul-kartu {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ion-color-primary);
+  }
+
+  .item-input-kustom {
+    --border-radius: 12px;
+    --background: transparent;
+    margin-bottom: 8px;
+    --highlight-color-focused: var(--ion-color-primary);
+
+    .input-kurir {
+      font-size: 0.95rem;
+    }
+  }
+}
+
+
+// ============================================================
+//  KARTU FOTO BUKTI
+//  ► Terkait SYARAT 3: Bukti Visual (Foto Kamera)
+// ============================================================
+.kartu-foto-bukti {
+  margin: 8px 16px;
+  border-radius: 16px !important;
+  --background: var(--ion-background-color);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  .judul-kartu {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--ion-color-secondary);
+  }
+
+  .tombol-kamera {
+    --border-radius: 12px;
+    font-weight: 600;
+    text-transform: none;
+    --box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    margin-bottom: 12px;
+  }
+}
+
+// Preview foto yang sudah dijepret (tampil setelah foto diambil)
+.wadah-preview-foto {
+  margin-top: 8px;
+
+  .label-preview {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .preview-foto-jepretan {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;       // Crop agar proporsional
+    border-radius: 12px;
+    border: 2px solid var(--ion-color-success);  // Border hijau = sukses
+    margin-top: 8px;
+    overflow: hidden;
+  }
+}
+
+// Placeholder saat belum ada foto
+.wadah-belum-foto {
+  text-align: center;
+  padding: 20px 16px;
+  background: rgba(var(--ion-color-medium-rgb), 0.08);
+  border-radius: 12px;
+  border: 2px dashed rgba(var(--ion-color-medium-rgb), 0.3);
+
+  .teks-belum-foto {
+    font-size: 0.85rem;
+    color: var(--ion-color-medium);
+    margin: 0;
+  }
+}
+
+
+// ============================================================
+//  TOMBOL KIRIM UTAMA
+//  ► Terkait SYARAT 5: Penyimpanan ke MySQL
+//  Tombol ini memanggil tombolKirimDitekan() untuk POST ke server
+// ============================================================
+.wadah-tombol-kirim {
+  padding: 8px 16px;
+
+  .tombol-kirim-utama {
+    --border-radius: 14px;
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.5px;
+    text-transform: none;
+    --box-shadow: 0 4px 16px rgba(76, 175, 80, 0.3);  // Bayangan hijau
+    height: 52px;
+
+    ion-spinner {
+      margin-right: 8px;
+    }
+  }
+}
+
+
+// ============================================================
+//  NOTIFIKASI BALASAN SERVER
+//  Menampilkan feedback setelah data dikirim ke server
+// ============================================================
+.wadah-notif-server {
+  margin: 8px 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  animation: masukNotif 0.4s ease-out;  // Animasi masuk dari atas
+
+  .teks-notif {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  // Hijau = sukses tersimpan di database
+  &.notif-sukses {
+    background: rgba(76, 175, 80, 0.15);
+    border: 1px solid rgba(76, 175, 80, 0.4);
+    color: #2e7d32;
+  }
+
+  // Merah = gagal (server error, koneksi putus, dll)
+  &.notif-gagal {
+    background: rgba(244, 67, 54, 0.15);
+    border: 1px solid rgba(244, 67, 54, 0.4);
+    color: #c62828;
+  }
+}
+
+// Animasi notifikasi masuk dari atas
+@keyframes masukNotif {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+// ============================================================
+//  KONTEN UTAMA - Background
+// ============================================================
+.konten-utama-kurir {
+  --background: #f4f5f8;
+}
+
+
+// ============================================================
+//  DARK MODE SUPPORT
+//  Menyesuaikan warna jika HP user menggunakan dark mode
+// ============================================================
+@media (prefers-color-scheme: dark) {
+  .konten-utama-kurir {
+    --background: #1a1a2e;
+  }
+
+  .wadah-peta #peta-leaflet {
+    background-color: #2a2a3e;
+  }
+
+  .wadah-notif-server {
+    &.notif-sukses {
+      color: #81c784;
+    }
+    &.notif-gagal {
+      color: #ef9a9a;
+    }
+  }
+
+  .wadah-belum-foto {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+}
+
+
+// ============================================================
+//  FIX KHUSUS LEAFLET DI IONIC (SANGAT PENTING!)
+//  ► Terkait SYARAT 4: Visualisasi Peta
+//
+//  Masalah: Leaflet menggunakan z-index yang sangat tinggi,
+//  sedangkan Ionic juga menggunakan z-index tinggi.
+//  Ini menyebabkan konflik: peta bisa muncul di atas header,
+//  atau elemen peta (popup, marker) tertutup oleh komponen Ionic.
+//
+//  Solusi: Override z-index semua pane Leaflet menggunakan ::ng-deep.
+//  ::ng-deep menembus Angular View Encapsulation sehingga
+//  CSS ini berlaku pada DOM anak yang di-generate oleh Leaflet.
+//
+//  Tanpa fix ini: popup marker bisa tertutup, peta bisa overlap header
+// ============================================================
+::ng-deep {
+  .leaflet-pane {
+    z-index: 1 !important;
+  }
+  .leaflet-tile-pane {
+    z-index: 1 !important;
+  }
+  .leaflet-overlay-pane {
+    z-index: 2 !important;
+  }
+  .leaflet-shadow-pane {
+    z-index: 3 !important;
+  }
+  .leaflet-marker-pane {
+    z-index: 4 !important;
+  }
+  .leaflet-tooltip-pane {
+    z-index: 5 !important;
+  }
+  .leaflet-popup-pane {
+    z-index: 6 !important;
+  }
+  .leaflet-control {
+    z-index: 7 !important;
+  }
+}

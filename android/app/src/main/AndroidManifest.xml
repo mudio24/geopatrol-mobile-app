@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+============================================================
+  ANDROID MANIFEST - Konfigurasi Permission APK
+============================================================
+
+  File ini mendaftarkan PERMISSION (izin) yang dibutuhkan aplikasi
+  pada sistem operasi Android. Tanpa ini, fitur GPS dan Kamera
+  tidak akan berfungsi saat APK dijalankan di HP.
+
+  Permission yang terdaftar:
+  ┌──────────────────────────┬────────────────────────────────┐
+  │ Permission               │ Untuk Apa                      │
+  ├──────────────────────────┼────────────────────────────────┤
+  │ INTERNET                 │ Koneksi ke server Express      │
+  │ ACCESS_FINE_LOCATION     │ GPS hardware (akurasi tinggi)  │
+  │ ACCESS_COARSE_LOCATION   │ GPS cell tower (akurasi rendah)│
+  │ CAMERA                   │ Ambil foto bukti pengiriman    │
+  │ READ_EXTERNAL_STORAGE    │ Baca file foto sementara       │
+  │ WRITE_EXTERNAL_STORAGE   │ Simpan file foto sementara     │
+  │ ACCESS_NETWORK_STATE     │ Cek status jaringan            │
+  └──────────────────────────┴────────────────────────────────┘
+
+  android:usesCleartextTraffic="true"
+  → Mengizinkan koneksi HTTP (bukan HTTPS) ke server Express.
+  → Tanpa ini, Android 9+ memblokir semua request HTTP secara default.
+
+============================================================
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+        <!-- ↑ usesCleartextTraffic="true" = WAJIB agar bisa akses server HTTP -->
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- FileProvider: dibutuhkan oleh @capacitor/camera -->
+        <!-- untuk menyimpan foto sementara sebelum dikonversi ke Base64 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- ============================================================ -->
+    <!--  PERMISSIONS (Izin Akses Hardware/Sistem Android)            -->
+    <!-- ============================================================ -->
+
+    <!-- ► INTERNET: Wajib untuk mengirim data ke server Express.js -->
+    <!-- Tanpa ini, HttpClient Angular tidak bisa POST ke backend -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- ► SYARAT 2: GPS / LOKASI (Geo-Tagging) -->
+    <!-- ACCESS_FINE_LOCATION = GPS hardware (akurasi meter) -->
+    <!-- ACCESS_COARSE_LOCATION = cell tower/WiFi (akurasi km) -->
+    <!-- Digunakan oleh @capacitor/geolocation di cariLokasiSekarang() -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- ► SYARAT 3: KAMERA (Bukti Visual) -->
+    <!-- Digunakan oleh @capacitor/camera di bukaKameraJepret() -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- ► PENYIMPANAN: Dibutuhkan oleh kamera untuk simpan foto sementara -->
+    <!-- Sebelum foto dikonversi ke Base64, disimpan dulu sebagai file temp -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+
+    <!-- ► NETWORK STATE: Cek apakah HP terhubung ke jaringan -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+</manifest>

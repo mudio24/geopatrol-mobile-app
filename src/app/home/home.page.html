@@ -1,0 +1,279 @@
+<!-- ============================================================
+  TEMPLATE HTML - HALAMAN UTAMA LAPORAN KURIR SIAGA 📦
+============================================================
+
+  Template ini menampilkan UI untuk semua fitur yang dibutuhkan tugas:
+
+  ┌─────────────────────────────────┐
+  │  HEADER + Nama Kurir + Logout  │  ← Syarat 1: Autentikasi
+  ├─────────────────────────────────┤
+  │  🗺️ PETA LEAFLET + MARKER     │  ← Syarat 4: Visualisasi Peta
+  │  (div #peta-leaflet)           │
+  │  + Badge Koordinat GPS         │  ← Syarat 2: Geo-Tagging
+  ├─────────────────────────────────┤
+  │  🔄 Tombol Refresh GPS         │  ← Syarat 2: Geo-Tagging
+  ├─────────────────────────────────┤
+  │  📋 Form Data Pengiriman       │  ← Syarat 5: Data Disimpan
+  │  - ID Kurir                    │    → IdKurir
+  │  - Nomor Resi                  │    → No Resi
+  │  - Status Pengiriman           │    → Status (Terkirim)
+  │  - Catatan (opsional)          │
+  ├─────────────────────────────────┤
+  │  📷 Tombol Kamera + Preview    │  ← Syarat 3: Bukti Visual
+  ├─────────────────────────────────┤
+  │  🚀 Tombol Kirim Laporan       │  ← Syarat 5: Penyimpanan
+  ├─────────────────────────────────┤
+  │  📬 Notifikasi Balasan Server  │
+  └─────────────────────────────────┘
+
+============================================================ -->
+
+
+<!-- ============================================================
+  SECTION: HEADER APLIKASI
+  ► Terkait SYARAT 1: Autentikasi
+  
+  Menampilkan:
+  - Judul aplikasi
+  - Tombol logout (ion-buttons slot="end")
+  - Nama kurir yang sedang login (dari session localStorage)
+============================================================ -->
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>
+      🚚 Laporan Kurir Siaga
+    </ion-title>
+    <!-- Tombol logout di pojok kanan header -->
+    <!-- Saat ditekan, memanggil keluarAkun() yang menghapus session -->
+    <ion-buttons slot="end">
+      <ion-button (click)="keluarAkun()" fill="clear" color="light">
+        <ion-icon name="log-out" slot="icon-only"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <!-- Sub-header: Menampilkan nama kurir yang sedang login -->
+  <!-- *ngIf = hanya tampil jika namaKurirTampil ada isinya -->
+  <ion-toolbar color="primary" *ngIf="namaKurirTampil">
+    <ion-title size="small" class="nama-kurir-header">
+      👋 Halo, {{ namaKurirTampil }}!
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="konten-utama-kurir">
+
+  <!-- ============================================================
+    SECTION: PETA LEAFLET + BADGE KOORDINAT GPS
+    ► MEMENUHI SYARAT 4: Visualisasi Peta
+    "Menampilkan lokasi pengguna saat ini di peta dengan Marker"
+    
+    ► MEMENUHI SYARAT 2: Geo-Tagging (badge koordinat)
+    Menampilkan nilai Latitude & Longitude di atas peta
+    
+    Penjelasan:
+    - div.wadah-peta   = container dengan height eksplisit (WAJIB untuk Leaflet)
+    - div#peta-leaflet = container dimana Leaflet.js merender peta
+    - div.info-koordinat-overlay = badge floating di atas peta yang menampilkan
+      koordinat GPS saat ini. Warna hijau = GPS sudah dapat, kuning = belum
+  ============================================================ -->
+  <div class="wadah-peta">
+    <!-- Container peta Leaflet. ID "peta-leaflet" direferensi di TypeScript -->
+    <!-- Fungsi siapkanPetaDunia() membuat peta di dalam div ini -->
+    <div id="peta-leaflet"></div>
+
+    <!-- Badge koordinat GPS yang mengambang di atas peta -->
+    <div class="info-koordinat-overlay">
+      <!-- Warna badge: hijau (success) = GPS aktif, kuning (warning) = belum -->
+      <ion-chip [color]="sudahDapatGPS ? 'success' : 'warning'" class="chip-gps">
+        <ion-icon name="location-sharp"></ion-icon>
+        <!-- Menampilkan teks "Lat: -6.xxxx | Lng: 106.xxxx" atau "Belum dapat GPS" -->
+        <ion-label>{{ teksKoordinatTampil }}</ion-label>
+      </ion-chip>
+    </div>
+  </div>
+
+  <!-- ============================================================
+    SECTION: TOMBOL REFRESH GPS
+    ► MEMENUHI SYARAT 2: Geo-Tagging
+    "Mengambil titik koordinat secara otomatis saat tombol ditekan"
+    
+    Saat ditekan, memanggil cariLokasiSekarang() yang:
+    1. Minta izin GPS ke user
+    2. Ambil Latitude & Longitude dari hardware GPS
+    3. Update posisi peta dan marker
+    
+    [disabled]="sedangMemuatLokasi" = tombol tidak bisa ditekan saat loading
+  ============================================================ -->
+  <div class="tombol-gps-container">
+    <ion-button expand="block" color="tertiary" (click)="cariLokasiSekarang()" [disabled]="sedangMemuatLokasi"
+      class="tombol-refresh-gps">
+      <ion-icon name="navigate-circle" slot="start"></ion-icon>
+      <!-- Teks berubah tergantung state loading -->
+      <span *ngIf="!sedangMemuatLokasi">🔄 Refresh Lokasi GPS</span>
+      <span *ngIf="sedangMemuatLokasi">
+        <ion-spinner name="crescent"></ion-spinner> Mencari GPS...
+      </span>
+    </ion-button>
+  </div>
+
+  <!-- ============================================================
+    SECTION: FORM INPUT DATA PENGIRIMAN
+    ► MEMENUHI SYARAT 5: Data Disimpan
+    "Data Disimpan: IdKurir, No Resi, Foto Paket, Koordinat Penerima, Status (Terkirim)"
+    
+    Form ini mengumpulkan data yang akan dikirim ke server:
+    - ID Kurir       → kodePengantarInput
+    - Nomor Resi     → nomorResiUnikInput
+    - Status         → statusKirimanDipilih (dropdown)
+    - Catatan        → pesanTambahanInput (opsional)
+    
+    Data GPS (Koordinat) dan Foto (Kamera) sudah dikumpulkan
+    di section masing-masing dan otomatis disertakan saat kirim.
+    
+    [(ngModel)] = two-way data binding Angular
+    Artinya: saat user mengetik, variabel di TypeScript otomatis terupdate
+  ============================================================ -->
+  <ion-card class="kartu-form-kurir">
+    <ion-card-header>
+      <ion-card-title class="judul-kartu">
+        📋 Data Pengiriman Paket
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <!-- Input ID Kurir → Tersimpan sebagai: kode_pengantar di database -->
+      <!-- ID ini otomatis terisi dari session login (auto-fill) -->
+      <ion-item class="item-input-kustom">
+        <ion-input label="ID Kurir" labelPlacement="floating" placeholder="Masukkan ID kurir kamu"
+          [(ngModel)]="kodePengantarInput" type="text" class="input-kurir">
+        </ion-input>
+      </ion-item>
+
+      <!-- Input Nomor Resi → Tersimpan sebagai: nomor_resi_unik di database -->
+      <ion-item class="item-input-kustom">
+        <ion-input label="Nomor Resi" labelPlacement="floating" placeholder="Masukkan nomor resi paket"
+          [(ngModel)]="nomorResiUnikInput" type="text" class="input-kurir">
+        </ion-input>
+      </ion-item>
+
+      <!-- ============================================================
+        DROPDOWN STATUS PENGIRIMAN
+        ► Sesuai syarat: "Status (Terkirim)"
+        
+        Tersimpan sebagai: status_kiriman di database
+        Pilihan: Terkirim / Gagal Kirim / Pending
+        Default: Terkirim (sesuai spesifikasi tugas)
+        
+        ion-select interface="popover" = tampil sebagai popup kecil
+      ============================================================ -->
+      <ion-item class="item-input-kustom">
+        <ion-select label="Status Pengiriman" labelPlacement="floating" [(ngModel)]="statusKirimanDipilih"
+          interface="popover" class="input-kurir">
+          <ion-select-option value="Terkirim">✅ Terkirim</ion-select-option>
+          <ion-select-option value="Gagal">❌ Gagal Kirim</ion-select-option>
+          <ion-select-option value="Pending">⏳ Pending</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <!-- Input Catatan Tambahan → Tersimpan sebagai: catatan_tambahan di database -->
+      <!-- Opsional, contoh: "dititip ke tetangga" / "diletakkan di teras" -->
+      <ion-item class="item-input-kustom">
+        <ion-textarea label="Catatan (Opsional)" labelPlacement="floating"
+          placeholder="Misal: dititip ke tetangga / diletakkan di teras" [(ngModel)]="pesanTambahanInput"
+          [autoGrow]="true" rows="2" class="input-kurir">
+        </ion-textarea>
+      </ion-item>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- ============================================================
+    SECTION: KAMERA & PREVIEW FOTO
+    ► MEMENUHI SYARAT 3: Bukti Visual
+    "Mengambil foto menggunakan Kamera HP (tidak boleh ambil dari galeri)"
+    
+    Skenario: "Kurir memfoto paket yang diletakkan di depan pintu"
+    
+    Saat tombol ditekan → memanggil bukaKameraJepret() yang:
+    1. Membuka kamera HP (BUKAN galeri)
+    2. User mengambil foto paket
+    3. Foto disimpan sebagai Base64 string ke variabel jepretanPaket
+    4. Preview foto ditampilkan di bawah tombol
+    5. Foto Base64 ini dikirim ke server bersama data lainnya
+  ============================================================ -->
+  <ion-card class="kartu-foto-bukti">
+    <ion-card-header>
+      <ion-card-title class="judul-kartu">
+        📷 Foto Bukti Pengiriman
+      </ion-card-title>
+    </ion-card-header>
+
+    <ion-card-content>
+      <!-- Tombol untuk membuka kamera HP -->
+      <ion-button expand="block" color="secondary" (click)="bukaKameraJepret()" class="tombol-kamera">
+        <ion-icon name="camera" slot="start"></ion-icon>
+        <!-- Teks berubah setelah foto diambil -->
+        {{ sudahAdaFoto ? '📸 Jepret Ulang Foto' : '📷 Buka Kamera & Jepret' }}
+      </ion-button>
+
+      <!-- Preview foto yang sudah dijepret -->
+      <!-- *ngIf="sudahAdaFoto" = hanya tampil setelah foto berhasil diambil -->
+      <div *ngIf="sudahAdaFoto" class="wadah-preview-foto">
+        <ion-text color="success" class="label-preview">
+          <p>✅ Foto bukti sudah diambil:</p>
+        </ion-text>
+        <!-- ion-img menampilkan foto Base64 dari variabel jepretanPaket -->
+        <ion-img [src]="jepretanPaket" class="preview-foto-jepretan" alt="Foto bukti pengiriman paket">
+        </ion-img>
+      </div>
+
+      <!-- Placeholder saat belum ada foto -->
+      <div *ngIf="!sudahAdaFoto" class="wadah-belum-foto">
+        <ion-text color="medium">
+          <p class="teks-belum-foto">📭 Belum ada foto. Tekan tombol di atas untuk jepret bukti pengiriman.</p>
+        </ion-text>
+      </div>
+    </ion-card-content>
+  </ion-card>
+
+  <!-- ============================================================
+    SECTION: TOMBOL KIRIM LAPORAN
+    ► MEMENUHI SYARAT 5: Penyimpanan ke MySQL
+    
+    Saat ditekan → memanggil tombolKirimDitekan() yang:
+    1. Validasi semua input
+    2. Kemas data ke PayloadLaporanKurir
+    3. POST ke server Express /api/lapor-paket
+    4. Server INSERT ke tabel MySQL
+    5. Tampilkan response (sukses/gagal)
+    
+    [disabled]="sedangMengirimData" = tombol tidak bisa ditekan saat mengirim
+  ============================================================ -->
+  <div class="wadah-tombol-kirim">
+    <ion-button expand="block" size="large" color="success" (click)="tombolKirimDitekan()"
+      [disabled]="sedangMengirimData" class="tombol-kirim-utama">
+      <ion-icon name="send" slot="start"></ion-icon>
+      <!-- Teks berubah jadi spinner saat sedang mengirim data -->
+      <span *ngIf="!sedangMengirimData">🚀 Kirim Laporan Pengiriman</span>
+      <span *ngIf="sedangMengirimData">
+        <ion-spinner name="dots"></ion-spinner> Mengirim...
+      </span>
+    </ion-button>
+  </div>
+
+  <!-- ============================================================
+    SECTION: NOTIFIKASI BALASAN SERVER
+    Menampilkan pesan dari server setelah data dikirim.
+    - Hijau (notif-sukses) = data berhasil tersimpan di database
+    - Merah (notif-gagal)  = terjadi error
+  ============================================================ -->
+  <div *ngIf="pesanBalasanServer" class="wadah-notif-server" [class.notif-sukses]="statusBalasan === 'sukses'"
+    [class.notif-gagal]="statusBalasan === 'gagal'">
+    <ion-text>
+      <p class="teks-notif">{{ pesanBalasanServer }}</p>
+    </ion-text>
+  </div>
+
+  <!-- Spacer agar konten paling bawah tidak tertutup -->
+  <div style="height: 40px;"></div>
+
+</ion-content>

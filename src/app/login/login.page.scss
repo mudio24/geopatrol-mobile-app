@@ -1,0 +1,160 @@
+/**
+ * ============================================================
+ *  STYLING HALAMAN LOGIN 🔐
+ *  Tampilan login yang kece dan professional
+ * ============================================================
+ */
+
+// Background dan layout utama
+.konten-login {
+    --background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+}
+
+// Header visual (icon + judul)
+.header-login-visual {
+    text-align: center;
+    padding: 48px 24px 24px;
+    color: #ffffff;
+
+    .ikon-lingkaran {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        margin-bottom: 16px;
+
+        .ikon-user-besar {
+            font-size: 60px;
+            color: #e94560;
+        }
+    }
+
+    .judul-login {
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin: 0 0 8px;
+        letter-spacing: 1px;
+    }
+
+    .subjudul-login {
+        font-size: 0.95rem;
+        opacity: 0.7;
+        margin: 0;
+    }
+}
+
+// Kartu form login
+.kartu-login {
+    margin: 0 20px;
+    border-radius: 20px !important;
+    --background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+
+    .item-login {
+        --background: transparent;
+        --border-radius: 12px;
+        margin-bottom: 12px;
+        --highlight-color-focused: #e94560;
+
+        .input-login {
+            font-size: 1rem;
+        }
+    }
+}
+
+// Pesan error
+.kotak-pesan-error {
+    text-align: center;
+    padding: 8px 16px;
+    margin-bottom: 12px;
+    background: rgba(244, 67, 54, 0.1);
+    border-radius: 10px;
+    border: 1px solid rgba(244, 67, 54, 0.3);
+    animation: goyang 0.4s ease;
+
+    p {
+        margin: 0;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+}
+
+// Animasi goyang buat error message, biar dramatis dikit
+@keyframes goyang {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20% {
+        transform: translateX(-8px);
+    }
+
+    40% {
+        transform: translateX(8px);
+    }
+
+    60% {
+        transform: translateX(-4px);
+    }
+
+    80% {
+        transform: translateX(4px);
+    }
+}
+
+// Tombol login
+.tombol-login {
+    --border-radius: 14px;
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-transform: none;
+    --box-shadow: 0 4px 16px rgba(233, 69, 96, 0.3);
+    height: 52px;
+    margin-top: 8px;
+    --background: #e94560;
+    --background-activated: #c73e54;
+
+    ion-spinner {
+        margin-right: 8px;
+    }
+}
+
+// Info akun demo
+.info-akun-demo {
+    margin-top: 20px;
+    padding: 14px;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: 12px;
+    border: 1px dashed rgba(0, 0, 0, 0.15);
+
+    .teks-info-demo {
+        margin: 2px 0;
+        font-size: 0.78rem;
+        text-align: center;
+    }
+}
+
+// Dark mode adjustments
+@media (prefers-color-scheme: dark) {
+    .kartu-login {
+        --background: rgba(30, 30, 50, 0.95);
+    }
+
+    .info-akun-demo {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .kotak-pesan-error {
+        background: rgba(244, 67, 54, 0.15);
+        border-color: rgba(244, 67, 54, 0.4);
+    }
+}
